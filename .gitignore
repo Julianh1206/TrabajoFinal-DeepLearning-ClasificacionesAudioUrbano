@@ -1,0 +1,23 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Dataset ESC-50 (origen: https://github.com/karolpiczak/ESC-50)
+# Se ignora todo data/ excepto los audios y el CSV de metadatos.
+data/*
+!data/ESC-50-master/
+data/ESC-50-master/*
+!data/ESC-50-master/audio/
+!data/ESC-50-master/meta/
+data/ESC-50-master/meta/*
+!data/ESC-50-master/meta/esc50.csv
