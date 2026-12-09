@@ -42,12 +42,13 @@ EPS          = 1e-10
 # ----------------------------------------------------------------------------
 # Lectura de WAV -> señal mono float32 a 16 kHz
 # ----------------------------------------------------------------------------
-def load_wav_16k_mono(path: str | Path, target_sr: int = SR) -> np.ndarray:
+def load_wav_16k_mono(path, target_sr: int = SR) -> np.ndarray:
     """Lee un WAV y devuelve un vector float32 en [-1, 1], mono, a `target_sr`.
 
     Equivale a `tf.audio.decode_wav` + `resample_poly` de la exploración.
     """
-    sr, data = wavfile.read(str(path))
+    # acepta una ruta o un objeto tipo archivo (BytesIO), p.ej. un audio subido a la API
+    sr, data = wavfile.read(path if hasattr(path, "read") else str(path))
     data = np.asarray(data)
     # A float en [-1, 1] según el tipo original (ESC-50 es PCM int16).
     if data.dtype == np.int16:

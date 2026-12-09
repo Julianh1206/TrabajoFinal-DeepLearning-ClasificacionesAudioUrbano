@@ -59,7 +59,15 @@ DEFAULT_CFG = dict(
 # ----------------------------------------------------------------------------
 # Un entrenamiento (un modelo profundo, un fold, una semilla)
 # ----------------------------------------------------------------------------
-def train_deep_one(model_name, X_tr, y_tr, X_te, y_te, cfg, seed, device, num_classes=50):
+def train_deep_one(model_name, X_tr, y_tr, X_te, y_te, cfg, seed, device, num_classes=50,
+                   return_model=False, verbose_every=0):
+    """Entrena un modelo profundo y evalúa en (X_te, y_te).
+
+    return_model=True añade el modelo entrenado (en CPU) al dict de salida; lo usa
+    scripts/train_final.py para guardar los pesos que sirve la API. Si X_te está vacío
+    se omite la evaluación (acc=nan). verbose_every=k imprime el progreso cada k épocas.
+    Ninguna de las dos opciones cambia el protocolo de entrenamiento.
+    """
     import torch
     import torch.nn as nn
     from torch.utils.data import DataLoader
@@ -103,18 +111,29 @@ def train_deep_one(model_name, X_tr, y_tr, X_te, y_te, cfg, seed, device, num_cl
         if sched: sched.step()
         history["train_loss"].append(loss_sum / tot)
         history["train_acc"].append(correct / tot)
+        if verbose_every and ((ep + 1) % verbose_every == 0 or ep == 0):
+            print(f"  época {ep+1}/{cfg['epochs']}  loss={loss_sum/tot:.4f}  "
+                  f"acc_train={correct/tot:.4f}", flush=True)
 
     # Evaluación en el fold de test
     model.eval()
-    preds, probs = [], []
-    with torch.no_grad():
-        for xb, _ in dl_te:
-            out = model(xb.to(device))
-            probs.append(torch.softmax(out, 1).cpu().numpy())
-            preds.append(out.argmax(1).cpu().numpy())
-    preds = np.concatenate(preds); probs = np.concatenate(probs)
-    acc = float((preds == y_te).mean())
-    return dict(preds=preds, probs=probs, acc=acc, n_params=n_par, history=history)
+    if len(y_te) == 0:
+        preds = np.zeros(0, dtype=np.int64)
+        probs = np.zeros((0, num_classes), dtype=np.float32)
+        acc = float("nan")
+    else:
+        preds, probs = [], []
+        with torch.no_grad():
+            for xb, _ in dl_te:
+                out = model(xb.to(device))
+                probs.append(torch.softmax(out, 1).cpu().numpy())
+                preds.append(out.argmax(1).cpu().numpy())
+        preds = np.concatenate(preds); probs = np.concatenate(probs)
+        acc = float((preds == y_te).mean())
+    out = dict(preds=preds, probs=probs, acc=acc, n_params=n_par, history=history)
+    if return_model:
+        out["model"] = model.cpu()
+    return out
 
 
 # ----------------------------------------------------------------------------

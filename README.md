@@ -68,6 +68,40 @@ Los notebooks se corren **en orden**, desde `homework/` (igual que `001`):
 
 Usa automáticamente **GPU/MPS** si está disponible (`training.get_device("auto")`).
 
+## Demo: API para clasificar cualquier sonido
+
+La validación cruzada mide los modelos pero no guarda sus pesos. Para la demo se entrena
+**una vez** cada modelo con el mismo protocolo, usando los folds 1–4 y reservando el
+**fold 5** como conjunto nunca visto:
+
+```
+python scripts/train_final.py              # SVM + CNN + CRNN, 200 épocas (~30-35 min en RTX 5060)
+python api/app.py                          # http://127.0.0.1:8000   y   /docs (Swagger)
+```
+
+Dependencias extra (Windows, con el `.venv` activo):
+`pip install torch --index-url https://download.pytorch.org/whl/cu130` y
+`pip install numpy scipy pandas scikit-learn matplotlib tqdm joblib fastapi uvicorn python-multipart`.
+
+Qué muestra la página con cada sonido (subido, grabado con el micrófono o un clip del fold 5):
+
+1. **Top 5 de los tres modelos** lado a lado (SVM vs CNN vs CRNN).
+2. **Veredicto con certeza** (probabilidad + entropía) y si los modelos coinciden; para un
+   clip de ESC-50 muestra además la clase real y si el modelo servido lo vio o no.
+3. **Evidencia de la validación cruzada** para la clase predicha: precisión, recall y
+   confusiones típicas de cada modelo (sale de `output/results/result_*200.npz`).
+4. **Espectrograma log-Mel + Grad-CAM** de la CNN: dónde "miró" para decidir.
+5. **Línea de tiempo** en ventanas de 5 s (salto 2.5 s) para audios largos.
+
+| endpoint | descripción |
+|---|---|
+| `POST /api/predict` | WAV (campo `file`) → JSON con todo el análisis |
+| `GET /api/info` | modelos, accuracy de CV, IC 95 %, McNemar + Holm |
+| `GET /api/examples` | clips del fold reservado |
+
+La API solo acepta WAV; la página convierte en el navegador MP3/OGG/M4A y las grabaciones
+del micrófono. Archivos nuevos: `scripts/train_final.py`, `src/inference.py`, `api/`.
+
 ## Estructura
 
 ```
